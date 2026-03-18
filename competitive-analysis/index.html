@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>竞品分析模型 - Competitive Analysis Model</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --success: #16a34a;
+            --warning: #ea580c;
+            --danger: #dc2626;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-500: #6b7280;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--gray-100);
+            color: var(--gray-800);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+            color: white;
+            padding: 32px 0;
+            margin-bottom: 32px;
+        }
+
+        header h1 { font-size: 28px; font-weight: 700; }
+        header p { opacity: 0.85; margin-top: 8px; font-size: 15px; }
+
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title .badge {
+            background: var(--primary);
+            color: white;
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        /* Competitor Management */
+        .competitor-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .competitor-controls input {
+            padding: 8px 14px;
+            border: 1px solid var(--gray-300);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            width: 200px;
+        }
+
+        .competitor-controls input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover { background: var(--primary-light); }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            font-size: 12px;
+            padding: 4px 10px;
+        }
+
+        .btn-outline {
+            background: white;
+            color: var(--gray-700);
+            border: 1px solid var(--gray-300);
+        }
+
+        .btn-outline:hover { background: var(--gray-50); }
+
+        .competitor-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .competitor-tag {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: var(--gray-100);
+            border: 1px solid var(--gray-200);
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .competitor-tag.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .competitor-tag .remove {
+            font-size: 14px;
+            font-weight: bold;
+            opacity: 0.6;
+            cursor: pointer;
+        }
+
+        .competitor-tag .remove:hover { opacity: 1; }
+
+        /* Scoring Table */
+        .scoring-section { overflow-x: auto; }
+
+        .scoring-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+        }
+
+        .scoring-table th {
+            background: var(--gray-800);
+            color: white;
+            padding: 12px 16px;
+            text-align: center;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .scoring-table th:first-child {
+            border-radius: 8px 0 0 0;
+            text-align: left;
+        }
+
+        .scoring-table th:last-child {
+            border-radius: 0 8px 0 0;
+        }
+
+        .scoring-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--gray-200);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .scoring-table td:first-child {
+            text-align: left;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .scoring-table tr:hover td {
+            background: #f0f7ff;
+        }
+
+        .dim-header td {
+            background: var(--gray-50) !important;
+            font-weight: 600 !important;
+            font-size: 15px;
+            color: var(--primary);
+        }
+
+        .dim-header td:first-child {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .weight-badge {
+            background: var(--primary);
+            color: white;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        /* Score Input */
+        .score-input {
+            width: 60px;
+            padding: 6px 8px;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .score-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+
+        .score-input.error {
+            border-color: var(--danger);
+            background: #fef2f2;
+        }
+
+        /* Results */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .rank-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+        }
+
+        .rank-table th {
+            background: var(--gray-100);
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--gray-200);
+        }
+
+        .rank-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .rank-medal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .rank-1 { background: #fef3c7; color: #b45309; }
+        .rank-2 { background: #e5e7eb; color: #374151; }
+        .rank-3 { background: #fed7aa; color: #c2410c; }
+        .rank-other { background: var(--gray-100); color: var(--gray-500); }
+
+        .score-bar-container {
+            width: 100%;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .score-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .score-bar.tier-1 { background: linear-gradient(90deg, #16a34a, #22c55e); }
+        .score-bar.tier-2 { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+        .score-bar.tier-3 { background: linear-gradient(90deg, #ea580c, #f97316); }
+        .score-bar.tier-4 { background: linear-gradient(90deg, #dc2626, #ef4444); }
+
+        /* Radar Chart */
+        .chart-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .radar-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray-500);
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--gray-200);
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-500);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover { color: var(--gray-700); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            header { padding: 20px 0; }
+            header h1 { font-size: 22px; }
+            .card { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="container">
+        <h1>竞品分析模型</h1>
+        <p>五维能力评估体系 · 加权评分 · 综合排名</p>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Competitor Management -->
+    <div class="card">
+        <div class="card-title">竞品管理</div>
+        <div class="competitor-controls">
+            <input type="text" id="newCompetitor" placeholder="输入竞品名称..." onkeydown="if(event.key==='Enter')addCompetitor()">
+            <button class="btn btn-primary" onclick="addCompetitor()">+ 添加竞品</button>
+            <button class="btn btn-outline" onclick="loadSampleData()">加载示例数据</button>
+        </div>
+        <div class="competitor-tags" id="competitorTags"></div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="card">
+        <div class="tab-bar">
+            <div class="tab active" data-tab="scoring" onclick="switchTab('scoring')">评分录入</div>
+            <div class="tab" data-tab="results" onclick="switchTab('results')">综合排名</div>
+            <div class="tab" data-tab="dimension" onclick="switchTab('dimension')">单项排名</div>
+            <div class="tab" data-tab="radar" onclick="switchTab('radar')">雷达图</div>
+        </div>
+
+        <!-- Scoring Tab -->
+        <div class="tab-content active" id="tab-scoring">
+            <div class="scoring-section" id="scoringSection">
+                <div class="empty-state">请先添加竞品</div>
+            </div>
+        </div>
+
+        <!-- Overall Ranking Tab -->
+        <div class="tab-content" id="tab-results">
+            <div id="overallRanking">
+                <div class="empty-state">请先完成评分</div>
+            </div>
+        </div>
+
+        <!-- Dimension Ranking Tab -->
+        <div class="tab-content" id="tab-dimension">
+            <div id="dimensionRanking">
+                <div class="empty-state">请先完成评分</div>
+            </div>
+        </div>
+
+        <!-- Radar Chart Tab -->
+        <div class="tab-content" id="tab-radar">
+            <div class="chart-container">
+                <canvas id="radarCanvas" width="600" height="600"></canvas>
+            </div>
+            <div class="radar-legend" id="radarLegend"></div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+        <button class="btn btn-success" onclick="calculateAll()">计算得分与排名</button>
+        <button class="btn btn-outline" onclick="exportCSV()">导出 CSV</button>
+        <button class="btn btn-outline" onclick="resetAll()">重置</button>
+    </div>
+</div>
+
+<script>
+// ==================== Data Model ====================
+const DIMENSIONS = [
+    {
+        id: 'product',
+        name: '产品能力与供应链',
+        weight: 30,
+        indicators: ['产品结构', '产品优势', '研发能力', '质量稳定', '库存深度', '定制能力', 'MOQ']
+    },
+    {
+        id: 'price',
+        name: '价格体系',
+        weight: 20,
+        indicators: ['定价层次', '价值体现', '价格带']
+    },
+    {
+        id: 'channel',
+        name: '渠道与成交',
+        weight: 20,
+        indicators: ['主要引流渠道', '渠道角色', '渠道成交路径', '渠道复购路径']
+    },
+    {
+        id: 'service',
+        name: '服务/履约/交付',
+        weight: 20,
+        indicators: ['服务能力', '履约与交付']
+    },
+    {
+        id: 'brand',
+        name: '品牌力',
+        weight: 10,
+        indicators: ['品牌定位', '市场份额', '年销售额', '年出货量', '用户评价', '行业影响', '品牌认知度', '品牌信任度', '品牌视觉体系', '品牌溢价能力']
+    }
+];
+
+const COLORS = [
+    '#2563eb', '#dc2626', '#16a34a', '#ea580c', '#7c3aed',
+    '#0891b2', '#be185d', '#4f46e5', '#15803d', '#b91c1c'
+];
+
+let competitors = [];
+let scores = {}; // scores[competitor][dimension.id][indicatorIndex] = score
+
+// ==================== Competitor Management ====================
+function addCompetitor() {
+    const input = document.getElementById('newCompetitor');
+    const name = input.value.trim();
+    if (!name) return;
+    if (competitors.includes(name)) { alert('该竞品已存在'); return; }
+
+    competitors.push(name);
+    scores[name] = {};
+    DIMENSIONS.forEach(dim => {
+        scores[name][dim.id] = new Array(dim.indicators.length).fill('');
+    });
+
+    input.value = '';
+    renderCompetitorTags();
+    renderScoringTable();
+}
+
+function removeCompetitor(name) {
+    competitors = competitors.filter(c => c !== name);
+    delete scores[name];
+    renderCompetitorTags();
+    renderScoringTable();
+}
+
+function renderCompetitorTags() {
+    const container = document.getElementById('competitorTags');
+    container.innerHTML = competitors.map((c, i) => `
+        <span class="competitor-tag active" style="border-color:${COLORS[i % COLORS.length]};background:${COLORS[i % COLORS.length]}20;color:${COLORS[i % COLORS.length]}">
+            <span style="width:10px;height:10px;border-radius:50%;background:${COLORS[i % COLORS.length]};display:inline-block"></span>
+            ${c}
+            <span class="remove" onclick="event.stopPropagation();removeCompetitor('${c}')">&times;</span>
+        </span>
+    `).join('');
+}
+
+// ==================== Scoring Table ====================
+function renderScoringTable() {
+    const section = document.getElementById('scoringSection');
+    if (competitors.length === 0) {
+        section.innerHTML = '<div class="empty-state">请先添加竞品</div>';
+        return;
+    }
+
+    let html = '<table class="scoring-table"><thead><tr><th>评估维度 / 指标</th>';
+    competitors.forEach(c => { html += `<th>${c}</th>`; });
+    html += '</tr></thead><tbody>';
+
+    DIMENSIONS.forEach(dim => {
+        html += `<tr class="dim-header"><td colspan="${competitors.length + 1}">
+            <span>${dim.name}</span>
+            <span class="weight-badge">权重 ${dim.weight}%</span>
+        </td></tr>`;
+
+        dim.indicators.forEach((ind, idx) => {
+            html += `<tr><td>${ind}</td>`;
+            competitors.forEach(c => {
+                const val = scores[c][dim.id][idx];
+                html += `<td><input class="score-input" type="number" min="1" max="5" step="0.5"
+                    value="${val}" placeholder="1-5"
+                    onchange="updateScore('${c}','${dim.id}',${idx},this)"
+                    onfocus="this.select()"></td>`;
+            });
+            html += '</tr>';
+        });
+    });
+
+    html += '</tbody></table>';
+    section.innerHTML = html;
+}
+
+function updateScore(competitor, dimId, idx, el) {
+    let val = parseFloat(el.value);
+    if (isNaN(val) || val < 1 || val > 5) {
+        el.classList.add('error');
+        scores[competitor][dimId][idx] = '';
+        return;
+    }
+    el.classList.remove('error');
+    scores[competitor][dimId][idx] = val;
+}
+
+// ==================== Calculation ====================
+function getDimensionAvg(competitor, dimId) {
+    const dim = DIMENSIONS.find(d => d.id === dimId);
+    const vals = scores[competitor][dimId].filter(v => v !== '');
+    if (vals.length === 0) return 0;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+function getWeightedScore(competitor, dimId) {
+    const dim = DIMENSIONS.find(d => d.id === dimId);
+    return getDimensionAvg(competitor, dimId) * (dim.weight / 100);
+}
+
+function getTotalScore(competitor) {
+    return DIMENSIONS.reduce((sum, dim) => sum + getWeightedScore(competitor, dim.id), 0);
+}
+
+function calculateAll() {
+    if (competitors.length === 0) { alert('请先添加竞品'); return; }
+
+    renderOverallRanking();
+    renderDimensionRanking();
+    drawRadarChart();
+    switchTab('results');
+}
+
+// ==================== Overall Ranking ====================
+function renderOverallRanking() {
+    const container = document.getElementById('overallRanking');
+    const ranked = competitors
+        .map(c => ({ name: c, score: getTotalScore(c) }))
+        .sort((a, b) => b.score - a.score);
+
+    const maxScore = 5; // Max possible weighted score = 5
+
+    let html = '<table class="rank-table"><thead><tr><th>排名</th><th>竞品</th><th>综合加权得分</th><th>得分率</th><th>能力分布</th></tr></thead><tbody>';
+
+    ranked.forEach((item, i) => {
+        const rank = i + 1;
+        const pct = (item.score / maxScore * 100).toFixed(1);
+        const tierClass = pct >= 80 ? 'tier-1' : pct >= 60 ? 'tier-2' : pct >= 40 ? 'tier-3' : 'tier-4';
+        const medalClass = rank <= 3 ? `rank-${rank}` : 'rank-other';
+
+        html += `<tr>
+            <td><span class="rank-medal ${medalClass}">${rank}</span></td>
+            <td><strong>${item.name}</strong></td>
+            <td><strong>${item.score.toFixed(2)}</strong> / ${maxScore.toFixed(2)}</td>
+            <td>${pct}%</td>
+            <td><div class="score-bar-container"><div class="score-bar ${tierClass}" style="width:${pct}%"></div></div></td>
+        </tr>`;
+    });
+
+    html += '</tbody></table>';
+
+    // Summary
+    html += '<div style="margin-top:20px;padding:16px;background:var(--gray-50);border-radius:8px;font-size:13px;color:var(--gray-700)">';
+    html += '<strong>评分说明：</strong>各维度指标原始评分范围 1-5 分，维度得分 = 该维度下各指标平均分 × 权重百分比。';
+    html += '综合加权满分为 5 分。';
+    html += '</div>';
+
+    container.innerHTML = html;
+}
+
+// ==================== Dimension Ranking ====================
+function renderDimensionRanking() {
+    const container = document.getElementById('dimensionRanking');
+    let html = '<div class="results-grid">';
+
+    DIMENSIONS.forEach(dim => {
+        const ranked = competitors
+            .map(c => ({ name: c, avg: getDimensionAvg(c, dim.id), weighted: getWeightedScore(c, dim.id) }))
+            .sort((a, b) => b.avg - a.avg);
+
+        html += `<div class="card" style="margin-bottom:0">
+            <div class="card-title">${dim.name} <span class="badge">权重 ${dim.weight}%</span></div>
+            <table class="rank-table">
+                <thead><tr><th>排名</th><th>竞品</th><th>均分</th><th>加权分</th></tr></thead>
+                <tbody>`;
+
+        ranked.forEach((item, i) => {
+            const rank = i + 1;
+            const medalClass = rank <= 3 ? `rank-${rank}` : 'rank-other';
+            html += `<tr>
+                <td><span class="rank-medal ${medalClass}">${rank}</span></td>
+                <td>${item.name}</td>
+                <td>${item.avg.toFixed(2)}</td>
+                <td>${item.weighted.toFixed(2)}</td>
+            </tr>`;
+        });
+
+        html += '</tbody></table></div>';
+    });
+
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+// ==================== Radar Chart (Canvas) ====================
+function drawRadarChart() {
+    const canvas = document.getElementById('radarCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const cx = W / 2, cy = H / 2;
+    const R = Math.min(cx, cy) - 80;
+    const levels = 5;
+    const dims = DIMENSIONS.length;
+    const angleStep = (2 * Math.PI) / dims;
+    const startAngle = -Math.PI / 2;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw grid
+    for (let l = 1; l <= levels; l++) {
+        const r = (R / levels) * l;
+        ctx.beginPath();
+        for (let i = 0; i <= dims; i++) {
+            const angle = startAngle + angleStep * i;
+            const x = cx + r * Math.cos(angle);
+            const y = cy + r * Math.sin(angle);
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Level label
+        const labelAngle = startAngle;
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(l, cx + r * Math.cos(labelAngle) + 6, cy + r * Math.sin(labelAngle) + 4);
+    }
+
+    // Draw axes
+    for (let i = 0; i < dims; i++) {
+        const angle = startAngle + angleStep * i;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + R * Math.cos(angle), cy + R * Math.sin(angle));
+        ctx.strokeStyle = '#d1d5db';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Axis label
+        const labelR = R + 30;
+        const lx = cx + labelR * Math.cos(angle);
+        const ly = cy + labelR * Math.sin(angle);
+        ctx.fillStyle = '#374151';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const dim = DIMENSIONS[i];
+        const label = dim.name.length > 6 ? dim.name.slice(0, 6) + '…' : dim.name;
+        ctx.fillText(label, lx, ly);
+        ctx.font = '11px sans-serif';
+        ctx.fillStyle = '#6b7280';
+        ctx.fillText(`(${dim.weight}%)`, lx, ly + 16);
+    }
+
+    // Draw data polygons
+    competitors.forEach((comp, ci) => {
+        ctx.beginPath();
+        for (let i = 0; i <= dims; i++) {
+            const idx = i % dims;
+            const angle = startAngle + angleStep * idx;
+            const val = getDimensionAvg(comp, DIMENSIONS[idx].id);
+            const r = (val / 5) * R;
+            const x = cx + r * Math.cos(angle);
+            const y = cy + r * Math.sin(angle);
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        const color = COLORS[ci % COLORS.length];
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = color + '20';
+        ctx.fill();
+
+        // Draw data points
+        for (let i = 0; i < dims; i++) {
+            const angle = startAngle + angleStep * i;
+            const val = getDimensionAvg(comp, DIMENSIONS[i].id);
+            const r = (val / 5) * R;
+            const x = cx + r * Math.cos(angle);
+            const y = cy + r * Math.sin(angle);
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, 2 * Math.PI);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    });
+
+    // Legend
+    const legendContainer = document.getElementById('radarLegend');
+    legendContainer.innerHTML = competitors.map((c, i) =>
+        `<span class="legend-item"><span class="legend-dot" style="background:${COLORS[i % COLORS.length]}"></span>${c}</span>`
+    ).join('');
+}
+
+// ==================== Tab Switching ====================
+function switchTab(tabId) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabId));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.toggle('active', t.id === 'tab-' + tabId));
+}
+
+// ==================== Export CSV ====================
+function exportCSV() {
+    if (competitors.length === 0) { alert('无数据可导出'); return; }
+
+    let rows = [];
+    // Header
+    rows.push(['维度', '指标', '权重', ...competitors].join(','));
+
+    DIMENSIONS.forEach(dim => {
+        dim.indicators.forEach((ind, idx) => {
+            const row = [dim.name, ind, dim.weight + '%'];
+            competitors.forEach(c => {
+                row.push(scores[c][dim.id][idx] || '');
+            });
+            rows.push(row.join(','));
+        });
+        // Dimension summary
+        const summaryRow = [dim.name, '维度均分', dim.weight + '%'];
+        competitors.forEach(c => summaryRow.push(getDimensionAvg(c, dim.id).toFixed(2)));
+        rows.push(summaryRow.join(','));
+
+        const weightedRow = [dim.name, '加权得分', dim.weight + '%'];
+        competitors.forEach(c => weightedRow.push(getWeightedScore(c, dim.id).toFixed(2)));
+        rows.push(weightedRow.join(','));
+    });
+
+    // Total
+    const totalRow = ['综合', '加权总分', '100%'];
+    competitors.forEach(c => totalRow.push(getTotalScore(c).toFixed(2)));
+    rows.push(totalRow.join(','));
+
+    const BOM = '\uFEFF';
+    const blob = new Blob([BOM + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '竞品分析_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ==================== Sample Data ====================
+function loadSampleData() {
+    const sampleCompetitors = ['品牌A', '品牌B', '品牌C', '品牌D'];
+    const sampleScores = {
+        '品牌A': { product: [5, 4, 5, 4, 4, 3, 3], price: [4, 4, 4], channel: [5, 4, 4, 3], service: [4, 4], brand: [5, 4, 5, 5, 4, 5, 4, 5, 5, 4] },
+        '品牌B': { product: [4, 4, 3, 4, 3, 4, 4], price: [3, 3, 4], channel: [3, 3, 3, 3], service: [3, 3], brand: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] },
+        '品牌C': { product: [3, 3, 4, 3, 3, 5, 5], price: [5, 3, 5], channel: [4, 4, 4, 4], service: [5, 5], brand: [3, 2, 2, 3, 4, 3, 2, 3, 2, 2] },
+        '品牌D': { product: [4, 5, 4, 5, 5, 3, 2], price: [4, 5, 3], channel: [4, 5, 5, 4], service: [4, 5], brand: [4, 5, 4, 4, 5, 4, 5, 4, 4, 5] },
+    };
+
+    competitors = [];
+    scores = {};
+
+    sampleCompetitors.forEach(name => {
+        competitors.push(name);
+        scores[name] = sampleScores[name];
+    });
+
+    renderCompetitorTags();
+    renderScoringTable();
+    calculateAll();
+}
+
+// ==================== Reset ====================
+function resetAll() {
+    if (!confirm('确定要重置所有数据吗？')) return;
+    competitors = [];
+    scores = {};
+    renderCompetitorTags();
+    renderScoringTable();
+    document.getElementById('overallRanking').innerHTML = '<div class="empty-state">请先完成评分</div>';
+    document.getElementById('dimensionRanking').innerHTML = '<div class="empty-state">请先完成评分</div>';
+    const ctx = document.getElementById('radarCanvas').getContext('2d');
+    ctx.clearRect(0, 0, 600, 600);
+    document.getElementById('radarLegend').innerHTML = '';
+    switchTab('scoring');
+}
+</script>
+</body>
+</html>
